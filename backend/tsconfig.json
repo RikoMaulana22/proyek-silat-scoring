@@ -1,0 +1,32 @@
+{
+  "compilerOptions": {
+    // --- Pengaturan Inti ---
+    "target": "esnext", // Kompilasi ke JavaScript modern
+    "module": "nodenext", // Gunakan sistem module ES terbaru untuk Node.js
+    "moduleResolution": "nodenext", // Cara Node.js modern mencari file module
+    "lib": ["esnext"], // Beri tahu TS fitur runtime apa yang tersedia (ESNext mencakup semua)
+    "esModuleInterop": true, // Memperbaiki kompatibilitas antara modul CommonJS dan ES
+    "strict": true, // Mengaktifkan semua aturan pengecekan tipe yang ketat
+    "skipLibCheck": true, // Melewatkan pengecekan tipe pada file .d.ts (penting untuk performa)
+
+    // --- Struktur Proyek ---
+    "rootDir": "./src", // Folder utama kode TypeScript Anda
+    "outDir": "./dist", // Folder output untuk JavaScript yang sudah dikompilasi (untuk produksi)
+    "types": ["node"], // PENTING: Menambahkan tipe global Node.js (seperti 'process', 'Buffer')
+
+    // --- Pengaturan Build ---
+    "sourceMap": true, // Membuat file .map untuk debugging
+    "declaration": false, // Tidak perlu membuat file .d.ts untuk aplikasi server
+    "declarationMap": false, // Tidak perlu .d.ts.map
+
+    // --- Pengaturan Kualitas Kode (dari file Anda) ---
+    "verbatimModuleSyntax": true, // Memaksa penggunaan 'import type'
+    "isolatedModules": true, // Memastikan setiap file dapat dikompilasi secara terpisah
+    "moduleDetection": "force", // Memperlakukan semua file sebagai modul
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true
+  },
+  // --- File yang Disertakan dan Dikecualikan ---
+  "include": ["src/**/*"], // Hanya kompilasi file di dalam folder 'src'
+  "exclude": ["node_modules", "dist"] // Abaikan folder-folder ini
+}

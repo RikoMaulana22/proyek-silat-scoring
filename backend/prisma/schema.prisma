@@ -1,0 +1,182 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Model untuk User (Admin, Juri, Dewan, Operator)
+model User {
+  id       String   @id @default(cuid())
+  username String   @unique
+  password String // Akan di-hash
+  role     UserRole
+  // Relasi
+  JuriOnMatch JuriOnMatch[]
+  TgrScoreSheets TgrScoreSheet[]
+}
+
+enum UserRole {
+  ADMIN
+  JURI
+  DEWAN
+  OPERATOR
+}
+
+// Model untuk Kompetisi/Event
+model Competition {
+  id        String     @id @default(cuid())
+  name      String
+  dateStart DateTime
+  dateEnd   DateTime
+  location  String?
+  // Relasi
+  categories Category[]
+}
+
+// Model untuk Kategori Pertandingan
+model Category {
+  id            String    @id @default(cuid())
+  name          String // (cth: Tanding Kelas A Putra)
+  type          MatchType // (TANDING, TUNGGAL, GANDA, REGU)
+  competitionId String
+  competition   Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  // Relasi
+  athletes      Athlete[]
+  matches       Match[]
+}
+
+enum MatchType {
+  TANDING
+  TUNGGAL
+  GANDA
+  REGU
+}
+
+// Model Atlet/Pesilat
+model Athlete {
+  id        String   @id @default(cuid())
+  name      String   // Bisa jadi "Regu Kontingen A"
+  kontingen String   
+  gender    String   
+  categoryId String
+  category  Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  
+  matchAsBlue Match[]    @relation("BlueCorner")
+  matchAsRed  Match[]    @relation("RedCorner")
+  scoreLogs   ScoreLog[]
+}
+
+// Model Pertandingan (Match)
+model Match {
+  id          String   @id @default(cuid())
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id], onDelete: NoAction)
+  gelanggang  Int 
+  matchNumber Int 
+  round       Int      @default(1)
+  status      MatchStatus @default(PENDING)
+
+  athleteBlueId String   // Untuk TGR, ini adalah ID Atlet/Tim yang tampil
+  athleteRedId  String?  // <-- UBAH JADI OPSIONAL (tambahkan ?)
+
+  athleteBlue   Athlete  @relation("BlueCorner", fields: [athleteBlueId], references: [id], onDelete: NoAction)
+  athleteRed    Athlete? @relation("RedCorner", fields: [athleteRedId], references: [id], onDelete: NoAction) // <-- UBAH JADI OPSIONAL
+
+  winnerId    String?  
+  
+  // TAMBAHKAN FIELD INI UNTUK MENYIMPAN SKOR AKHIR TGR
+  finalScore  Float?
+
+  juriOnMatch JuriOnMatch[]
+  scoreLogs   ScoreLog[]
+  
+  // TAMBAHKAN RELASI INI
+  TgrScoreSheets TgrScoreSheet[]
+}
+
+enum MatchStatus {
+  PENDING
+  ONGOING
+  FINISHED
+  DISQUALIFIED
+}
+
+// Menghubungkan Juri ke Pertandingan
+model JuriOnMatch {
+  id         String @id @default(cuid())
+  matchId    String
+  match      Match  @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  juriNumber Int // Juri 1, 2, 3, 4, 5
+
+  @@unique([matchId, userId]) // Juri hanya bisa 1x per match
+  @@unique([matchId, juriNumber]) // Nomor juri hanya bisa 1x per match
+}
+
+// LOG NILAI (PENTING UNTUK TANDING)
+model ScoreLog {
+  id        String     @id @default(cuid())
+  matchId   String
+  match     Match      @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  juriId    String // ID User Juri
+  athleteId String // ID Atlet yang dinilai
+  athlete   Athlete    @relation(fields: [athleteId], references: [id], onDelete: NoAction)
+
+  scoreType ScoreType // Pukulan, Tendangan, Jatuhan
+  value     Int // 1, 2, 3
+  penalty   PenaltyType? // Teguran, Peringatan
+
+  round     Int
+  timestamp DateTime   @default(now())
+}
+
+enum ScoreType {
+  PUKULAN
+  TENDANGAN
+  BANTINGAN
+  JATUHAN_SAH // (Saat lawan dijatuhkan oleh teknik sah)
+  HUKUMAN // (Nilai masuk karena lawan kena hukuman)
+}
+
+enum PenaltyType {
+  TEGURAN_1
+  TEGURAN_2
+  PERINGATAN_1
+  PERINGATAN_2
+  PERINGATAN_3
+  DISKUALIFIKASI
+}
+
+model TgrScoreSheet {
+  id        String @id @default(cuid())
+  matchId   String
+  juriId    String
+  
+  // Kriteria Penilaian (contoh untuk Tunggal)
+  // Skor 0.00 - 10.00
+  scoreKebenaran  Float @default(0) // Akurasi gerakan
+  scoreKekayaan   Float @default(0) // Kekayaan teknik
+  scoreStamina    Float @default(0) // Stamina & tenaga
+  scoreEkspresi   Float @default(0) // Penghayatan/Ekspresi
+
+  // Hukuman (Pengurangan Nilai)
+  hukumanWaktu    Float @default(0) // Pelanggaran waktu
+  hukumanGaris    Float @default(0) // Keluar arena
+  hukumanLain     Float @default(0) // Pelanggaran lain
+
+  // Nilai akhir dari juri ini
+  totalNilai      Float @default(0)
+  isSubmitted   Boolean @default(false)
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  juri  User  @relation(fields: [juriId], references: [id], onDelete: NoAction)
+
+  @@unique([matchId, juriId]) // Satu juri hanya bisa submit 1x per match
+}
