@@ -180,3 +180,35 @@ model TgrScoreSheet {
 
   @@unique([matchId, juriId]) // Satu juri hanya bisa submit 1x per match
 }
+//landing page//
+model LandingContent {
+  id          String @id @default(cuid())
+  sectionKey  String @unique // Kunci unik (e.g., 'hero', 'features', 'contact_info')
+  title       String?
+  subtitle    String?
+  description String?
+  imageUrl    String?
+  ctaText     String?
+  ctaLink     String?
+  // Tambahkan field lain sesuai kebutuhan
+}
+
+model LandingFeature {
+  id          String @id @default(cuid())
+  icon        String? // Nama ikon atau path
+  title       String
+  description String
+  order       Int    @default(0) // Untuk pengurutan
+}
+
+// Model untuk Inquiries dari form kontak (jika belum ada)
+model Inquiry {
+  id          String @id @default(cuid())
+  name        String
+  email       String
+  phone       String?
+  eventName   String?
+  eventDate   DateTime?
+  message     String
+  createdAt   DateTime @default(now())
+}
