@@ -1,15 +1,18 @@
+// frontend/src/app/(admin)/dashboard/page.tsx
 'use client';
 
 import { useEffect, useState } from 'react';
 import api from '@/lib/api';
-import Link from 'next/link';
+import Link from 'next/link'; // <-- Pastikan Link sudah di-import
 import CompetitionForm from '@/components/forms/CompetitionForm';
+// Hapus import UserForm jika sudah tidak digunakan di sini
+// import UserForm from '@/components/forms/UserForm';
 
 // Definisikan tipe data
 interface Competition {
   id: string;
   name: string;
-  location: string;
+  location: string | null; // <-- Tambahkan nullability jika bisa kosong
   dateStart: string;
   dateEnd: string;
 }
@@ -19,14 +22,16 @@ export default function DashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Fungsi untuk fetch data
+  // Fungsi untuk fetch data kompetisi
   const fetchCompetitions = async () => {
     setIsLoading(true);
+    setError('');
     try {
-      const { data } = await api.get('/api/competitions');
+      const { data } = await api.get('/api/competitions'); // Panggil endpoint backend
       setCompetitions(data);
     } catch (err) {
       setError('Gagal memuat data kompetisi.');
+      console.error(err); // Log error asli untuk debugging
     } finally {
       setIsLoading(false);
     }
@@ -45,35 +50,47 @@ export default function DashboardPage() {
       <CompetitionForm onCompetitionCreated={fetchCompetitions} />
 
       {/* Daftar Kompetisi */}
+      <hr className="my-8 border-gray-300" />
       <div className="bg-white p-6 rounded-lg shadow-md">
         <h2 className="text-2xl font-bold mb-4 text-gray-800">Daftar Kompetisi</h2>
         {isLoading && <p className="text-gray-700">Memuat data...</p>}
         {error && <p className="text-red-500">{error}</p>}
-        
+
         <div className="space-y-4">
-          {competitions.length === 0 && !isLoading && (
+          {/* Tampilkan pesan jika tidak ada kompetisi */}
+          {competitions.length === 0 && !isLoading && !error && (
             <p className="text-gray-700">Belum ada kompetisi. Silakan buat di atas.</p>
           )}
+
+          {/* --- BAGIAN DAFTAR KOMPETISI DENGAN TOMBOL KELOLA --- */}
           {competitions.map((comp) => (
             <div
               key={comp.id}
-              className="border border-gray-200 p-4 rounded-lg flex justify-between items-center"
+              className="border border-gray-200 p-4 rounded-lg flex justify-between items-center hover:bg-gray-50 transition duration-150" // Tambah hover effect
             >
+              {/* Info Kompetisi */}
               <div>
                 <h3 className="text-xl font-semibold text-gray-900">{comp.name}</h3>
-                <p className="text-gray-600">{comp.location}</p>
+                <p className="text-gray-600">{comp.location || 'Lokasi Belum Ditentukan'}</p> {/* Handle jika lokasi null */}
                 <p className="text-sm text-gray-500">
-                  {new Date(comp.dateStart).toLocaleDateString()} - {new Date(comp.dateEnd).toLocaleDateString()}
+                  {/* Format tanggal agar lebih mudah dibaca */}
+                  {new Date(comp.dateStart).toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' })} -
+                  {' '}
+                  {new Date(comp.dateEnd).toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' })}
                 </p>
               </div>
+
+              {/* Tombol Kelola */}
               <Link
-                href={`/competitions/${comp.id}`}
-                className="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded"
+                href={`/competitions/${comp.id}`} // Arahkan ke halaman detail sesuai ID
+                className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded text-sm transition duration-150 ease-in-out" // Style tombol
               >
                 Kelola
               </Link>
             </div>
           ))}
+          {/* --- AKHIR BAGIAN DAFTAR KOMPETISI --- */}
+
         </div>
       </div>
     </div>

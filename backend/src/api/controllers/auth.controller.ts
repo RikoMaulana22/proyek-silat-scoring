@@ -3,7 +3,7 @@ import type { Request, Response } from 'express';
 import prisma from '../../utils/db.js';
 import bcrypt from 'bcryptjs';
 import { generateToken } from '../../utils/jwt.js';
-import { UserRole } from '@prisma/client';
+import  { UserRole } from '@prisma/client';
 
 export const register = async (req: Request, res: Response) => {
   try {
@@ -91,4 +91,23 @@ export const getMe = async (req: Request, res: Response) => {
   
   // @ts-ignore
   res.status(200).json(req.user);
+};
+
+export const getAllUsers = async (req: Request, res: Response) => {
+  try {
+    const users = await prisma.user.findMany({
+      select: { // Pilih field yang ingin ditampilkan (jangan sertakan password)
+        id: true,
+        username: true,
+        role: true,
+      },
+      orderBy: {
+        username: 'asc', // Urutkan berdasarkan username
+      },
+    });
+    res.status(200).json(users);
+  } catch (error) {
+    console.error('Error fetching users:', error);
+    res.status(500).json({ message: 'Gagal mengambil daftar user', error });
+  }
 };

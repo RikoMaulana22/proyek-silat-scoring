@@ -15,6 +15,7 @@ import categoryRoutes from './api/routes/category.routes.js';
 import athleteRoutes from './api/routes/athlete.routes.js';
 import matchRoutes from './api/routes/match.routes.js';
 import tgrRoutes from './api/routes/tgr.routes.js';
+import publicRoutes from './api/routes/public.routes.js';
 // ---------------------------------------------
 
 const app = express();
@@ -43,6 +44,7 @@ app.use('/api/athletes', athleteRoutes);
 app.use('/api/matches', matchRoutes);
 app.use('/api/score/tgr', tgrRoutes);
 app.use('/api/landing', landingRoutes); // Route landing tetap aktif
+app.use('/api/public', publicRoutes);
 // -----------------------------------------------
 
 const PORT = process.env.PORT || 8080;

@@ -25,6 +25,18 @@ export const getAllCompetitions = async (req: Request, res: Response) => {
   try {
     const competitions = await prisma.competition.findMany({
       orderBy: { dateStart: 'desc' },
+      // --- PASTIKAN BAGIAN INI ADA ---
+      include: {
+        categories: { // Ambil semua kategori di kompetisi ini
+          select: { // Hanya ambil field yang dibutuhkan
+            id: true,
+            name: true,
+            type: true, // Ini akan berisi TANDING, TUNGGAL, dll.
+          },
+          orderBy: { name: 'asc' }
+        }
+      }
+      // -----------------------------
     });
     res.status(200).json(competitions);
   } catch (error) {
@@ -64,3 +76,4 @@ export const getCompetitionById = async (req: Request, res: Response) => {
     res.status(500).json({ message: 'Gagal mengambil detail kompetisi', error });
   }
 };
+
